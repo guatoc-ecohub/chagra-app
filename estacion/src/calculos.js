@@ -46,5 +46,7 @@ export function direccionPromedio(lecturas) {
  */
 export function incrementoLluvia(antes, ahora) {
   if (!hay(antes, ahora) || antes < 0 || ahora < 0) return null;
+  // Una bajada mínima es redondeo (la pasarela pasó de pulgadas a milímetros), no un reinicio.
+  if (ahora < antes && antes - ahora <= 0.3) return 0;
   return Math.round((ahora >= antes ? ahora - antes : ahora) * 1000) / 1000;
 }
