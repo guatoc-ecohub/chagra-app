@@ -1,12 +1,16 @@
-import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { leerEcowitt } from './ecowitt.js';
 
 const MAX_ESPERA_MS = 15 * 60_000;
-/** systemd-timesyncd deja este archivo cuando el reloj ya se puso en hora. */
-const relojEnHora = () => existsSync('/run/systemd/timesync/synchronized');
+/** ¿El sistema ya puso el reloj en hora? Vale con chrony o timesyncd. Si no se puede saber, no se da por bueno. */
+export function relojEnHora(ejecutar = execFileSync) {
+  try {
+    return ejecutar('timedatectl', ['show', '-p', 'NTPSynchronized', '--value'], { encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim() === 'yes';
+  } catch { return false; }
+}
 
 /** Lee la pasarela, guarda por tandas y envía lo pendiente. Los relojes los pone quien lo arranca. */
-export function crearServicio({ config, almacen, claveEnvio = null, pedir = fetch, reloj = () => new Date(), enHora = config.hora_confiable ? () => true : relojEnHora }) {
+export function crearServicio({ config, almacen, claveEnvio = null, pedir = fetch, reloj = () => new Date(), enHora = config.hora_confiable ? () => true : () => relojEnHora() }) {
   let espera = []; let pilas = []; let ultimaTanda = reloj().getTime();
   const estado = { ultima_lectura: null, fallas_seguidas: 0, error: null, ignorados: {}, envio: { ultimo: null, error: null, fallas_seguidas: 0, proximo_ms: 0 } };
 

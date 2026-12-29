@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { abrirAlmacen } from '../src/almacen.js';
 import { validarConfiguracion } from '../src/configuracion.js';
-import { crearServicio } from '../src/servicio.js';
+import { crearServicio, relojEnHora } from '../src/servicio.js';
 import { crearApi } from '../src/api.js';
 
 const muestra = JSON.parse(readFileSync(new URL('./fixtures/ecowitt-metrico.json', import.meta.url), 'utf8'));
@@ -138,6 +138,10 @@ describe('servicio en la finca', () => {
     const config = validarConfiguracion(base); const v = crearServicio({ config, almacen: memoria(), pedir: responde(muestra), reloj: () => new Date(T0), enHora: () => false });
     await v.leer();
     expect(v.ahora('f')[0].hora).toBe('estimada');
+  });
+
+  it('el reloj solo es confiable si el sistema lo confirma', () => {
+    expect([relojEnHora(() => 'yes\n'), relojEnHora(() => 'no\n'), relojEnHora(() => { throw new Error('no existe'); })]).toEqual([true, false, false]);
   });
 
   it('tras un corte de internet completa el historial del servidor sin duplicar', async () => {
